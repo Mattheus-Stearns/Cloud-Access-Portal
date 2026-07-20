@@ -1,0 +1,13 @@
+flask 
+flask-sqlalchemy 
+psycopg2-binary 
+flask-migrate 
+flask-login 
+python-dotenv 
+gunicorn
+flask-session
+pytz
+requests
+Authlib 
+google-auth
+email-validator
