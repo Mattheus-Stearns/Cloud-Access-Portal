@@ -18,7 +18,8 @@ jobs:
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            cd /home/server/your-app-folder
+            cd /home/server/webapp
+            git config core.sshCommand "ssh -i ~/.ssh/id_ed25519_github -F /dev/null"
             git pull origin main
             # Add commands to restart your app, e.g.:
             # npm install --production
