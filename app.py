@@ -4,6 +4,7 @@ import os
 from flask import Flask, flash, redirect, render_template, request, session, url_for, send_file
 from functools import wraps
 from flask_session import Session
+from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime, timezone, timedelta
 from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
@@ -18,11 +19,18 @@ app = Flask(__name__)
 load_dotenv()
 app.secret_key = os.getenv("SECRET_KEY")
 
+session_db = SQLAlchemy()
+
 # Configure session to use sqlalchemy
 app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "sqlalchemy"
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
+app.config["SESSION_SQLALCHEMY"] = session_db
+session_db.init_app(app)
 Session(app)
+
+with app.app_context():
+    session_db.create_all()
 
 # Ensure responses aren't cached
 @app.after_request
