@@ -61,6 +61,20 @@ def inject_user():
 def index():
     return render_template("index.html")
 
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        # If you have form logic, handle it here
+        # For Google OAuth, we usually just redirect on GET
+        pass
+    
+    # Construct the redirect URI for Google to send the user back to
+    redirect_uri = url_for('login_callback', _external=True)
+    
+    # Trigger the Google OAuth redirect
+    return auth.google.authorize_redirect(redirect_uri)
+
 @app.route('/login/callback') # Ensure this matches your Google Console Redirect URI
 def login_callback():
     try:
