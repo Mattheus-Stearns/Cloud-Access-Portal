@@ -37,6 +37,7 @@ session_db = SQLAlchemy()
 
 # Configure session to use sqlalchemy
 app.config["SESSION_PERMANENT"] = False
+app.config['SESSION_COOKIE_SECURE'] = True
 app.config["SESSION_TYPE"] = "sqlalchemy"
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
 app.config["SESSION_SQLALCHEMY"] = session_db
