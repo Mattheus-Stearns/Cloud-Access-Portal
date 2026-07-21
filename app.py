@@ -84,7 +84,7 @@ def login():
         pass
     
     # Construct the redirect URI for Google to send the user back to
-    redirect_uri = url_for('login_callback', _external=True)
+    redirect_uri = url_for('login_callback', _external=True, _scheme='https')
     
     # Trigger the Google OAuth redirect
     return auth.google.authorize_redirect(redirect_uri)
