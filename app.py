@@ -85,13 +85,21 @@ def login_callback():
         cur.execute("SELECT id FROM users WHERE email = %s", (post_email,))
         user = cur.fetchone()
         
+        user_id = None # Initialize variable
+
         if not user:
             # Create new user
             cur.execute(
                 "INSERT INTO users (email, name, created_at) VALUES (%s, %s, NOW()) RETURNING id",
                 (post_email, post_name)
             )
+            # FIX: Capture the returned ID here
+            new_user_record = cur.fetchone()
+            user_id = new_user_record[0] 
             conn.commit()
+        else:
+            # FIX: Use the existing ID
+            user_id = user[0]
         
         cur.close()
         conn.close()
@@ -100,9 +108,8 @@ def login_callback():
         session['user'] = {
             'email': post_email,
             'name': post_name,
-            'id': user[0]  # Add DB ID here
+            'id': user_id  # Now this is always valid
         }
-        return redirect("/")
 
     except Exception as e:
         # Handle authorization errors gracefully
