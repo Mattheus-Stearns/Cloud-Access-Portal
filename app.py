@@ -16,6 +16,7 @@ import urllib.parse
 
 # Configure application
 app = Flask(__name__)
+auth = OAuth(app)
 load_dotenv()
 app.secret_key = os.getenv("SECRET_KEY")
 
@@ -64,7 +65,6 @@ def index():
 def login_callback():
     try:
         # 1. Exchange code for token (Authlib automatically parses ID token here)
-        auth = OAuth(app)
         token = auth.google.authorize_access_token()
         
         # 2. Extract user info from the automatically parsed 'userinfo' key
