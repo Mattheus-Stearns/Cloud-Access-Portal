@@ -1,6 +1,5 @@
 flask 
 flask-sqlalchemy 
-psycopg2-binary 
 flask-migrate 
 flask-login 
 python-dotenv 
@@ -9,4 +8,4 @@ flask-session
 Authlib
 requests
 email-validator
-psycopg
+psycopg[binary]
