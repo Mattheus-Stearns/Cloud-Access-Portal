@@ -18,9 +18,10 @@ app = Flask(__name__)
 load_dotenv()
 app.secret_key = os.getenv("SECRET_KEY")
 
-# Configure session to use filesystem
+# Configure session to use sqlalchemy
 app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "sqlalchemy"
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
 Session(app)
 
 # Ensure responses aren't cached
