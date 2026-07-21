@@ -47,6 +47,10 @@ Session(app)
 with app.app_context():
     session_db.create_all()
 
+@app.route('/debug')
+def debug():
+    return f"Scheme: {request.scheme} | Secure: {request.is_secure}"   
+
 # Ensure responses aren't cached
 @app.after_request
 def after_request(response):
