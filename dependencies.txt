@@ -6,8 +6,7 @@ flask-login
 python-dotenv 
 gunicorn
 flask-session
-pytz
+Authlib
 requests
-Authlib 
-google-auth
 email-validator
+psycopg

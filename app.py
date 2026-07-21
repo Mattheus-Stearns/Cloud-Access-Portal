@@ -8,14 +8,103 @@ from datetime import datetime, timezone, timedelta
 from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
 import re
-from google.oauth2.credentials import Credentials
+import psycopg
+import requests
 from email_validator import validate_email, EmailNotValidError
-import base64
-from email.mime.text import MIMEText
-import pytz
 import urllib.parse
 
 # Configure application
 app = Flask(__name__)
 load_dotenv()
 app.secret_key = os.getenv("SECRET_KEY")
+
+# Configure session to use filesystem
+app.config["SESSION_PERMANENT"] = False
+app.config["SESSION_TYPE"] = "sqlalchemy"
+Session(app)
+
+# Ensure responses aren't cached
+@app.after_request
+def after_request(response):
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    response.headers["Expires"] = 0
+    response.headers["Pragma"] = "no-cache"
+    return response
+
+# Decorate routes to require login.
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'user' not in session:
+            return redirect("/login")
+        return f(*args, **kwargs)
+    return decorated_function
+
+# Adds context (who is the user?) to each page
+@app.context_processor
+def inject_user():
+    return dict(user=session.get('user'))
+
+# This is the Homepage
+@app.route("/")
+@login_required
+def index():
+    return render_template("index.html")
+
+@app.route('/login/callback') # Ensure this matches your Google Console Redirect URI
+def login_callback():
+    try:
+        # 1. Exchange code for token (Authlib automatically parses ID token here)
+        auth = OAuth(app)
+        token = auth.google.authorize_access_token()
+        
+        # 2. Extract user info from the automatically parsed 'userinfo' key
+        user_info = token.get('userinfo')
+        
+        if not user_info:
+            flash("Failed to retrieve user information.", "danger")
+            return redirect("/login")
+
+        post_email = user_info.get("email")
+        post_name = user_info.get("name")
+
+        # 3. PostgreSQL Integration (Missing in your snippet)
+        conn = psycopg.connect(os.getenv("DATABASE_URL"))
+        cur = conn.cursor()
+        
+        # Check if user exists
+        cur.execute("SELECT id FROM users WHERE email = %s", (post_email,))
+        user = cur.fetchone()
+        
+        if not user:
+            # Create new user
+            cur.execute(
+                "INSERT INTO users (email, name, created_at) VALUES (%s, %s, NOW()) RETURNING id",
+                (post_email, post_name)
+            )
+            conn.commit()
+        
+        cur.close()
+        conn.close()
+
+        # 4. Set Session
+        session['user'] = {
+            'email': post_email,
+            'name': post_name,
+            'id': user[0]  # Add DB ID here
+        }
+        return redirect("/")
+
+    except Exception as e:
+        # Handle authorization errors gracefully
+        flash(f"Login failed: {str(e)}", "danger")
+        return redirect("/login")
+    
+# Logout process
+@app.route('/logout')
+def logout():
+    session.pop('user', None)
+    return redirect('/')
+
+if __name__ == "__main__": 
+    app.run()
