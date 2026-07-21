@@ -21,9 +21,8 @@ jobs:
             cd /home/server/webapp
             git config core.sshCommand "ssh -i ~/.ssh/id_ed25519_github -F /dev/null"
             git pull origin main
-            # Add commands to restart your app, e.g.:
-            # npm install --production
-            # pm2 restart all
-            # OR if using Docker:
-            # docker compose up -d --build
+            source .venv/bin/activate
+            pip install -r requirements.txt
+            # Restart the service (now works without password prompt)
+            sudo systemctl restart webapp
 
