@@ -9,3 +9,4 @@ Authlib
 requests
 email-validator
 psycopg[binary]
+werkzeug

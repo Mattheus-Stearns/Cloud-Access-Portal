@@ -13,9 +13,11 @@ import psycopg
 import requests
 from email_validator import validate_email, EmailNotValidError
 import urllib.parse
+from werkzeug.middleware.proxy_fix import ProxyFix   
 
 # Configure application
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 auth = OAuth(app)
 load_dotenv()
 
