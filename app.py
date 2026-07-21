@@ -37,7 +37,9 @@ session_db = SQLAlchemy()
 
 # Configure session to use sqlalchemy
 app.config["SESSION_PERMANENT"] = False
-app.config['SESSION_COOKIE_SECURE'] = True
+app.config['SESSION_COOKIE_SECURE'] = True  # Keep True for HTTPS
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'  # CRITICAL: Must be 'Lax' for OAuth redirects
+app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config["SESSION_TYPE"] = "sqlalchemy"
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
 app.config["SESSION_SQLALCHEMY"] = session_db
@@ -91,9 +93,6 @@ def login():
 
 @app.route('/login/callback') # Ensure this matches your Google Console Redirect URI
 def login_callback():
-    
-    if not session:
-        app.logger.error("SESSION IS EMPTY ON CALLBACK! ProxyFix or Cookie issue.")
     
     try:
         # 1. Exchange code for token (Authlib automatically parses ID token here)
