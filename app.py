@@ -94,6 +94,8 @@ def login():
 @app.route('/login/callback') # Ensure this matches your Google Console Redirect URI
 def login_callback():
     
+    print(f"Session before token exchange: {dict(session)}")
+
     try:
         # 1. Exchange code for token (Authlib automatically parses ID token here)
         token = auth.google.authorize_access_token()
