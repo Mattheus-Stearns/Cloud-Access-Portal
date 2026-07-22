@@ -83,6 +83,15 @@ def inject_user():
 def index():
     return render_template("index.html")
 
+@app.route("/college")
+def college():
+    return render_template("college.html")
+
+@app.route("/academy")
+@auth_required('token', 'session')
+def academy():
+    return render_template("academy.html")
+
 
 @user_registered.connect_via(app)
 def user_registered_sighandler(sender, user, **extra):
