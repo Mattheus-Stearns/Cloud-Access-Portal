@@ -59,11 +59,6 @@ class Role(session_db.Model, fsqla.FsRoleMixin):
 class User(session_db.Model, fsqla.FsUserMixin):
     pass
 
-# Create the many-to-many relationship table
-roles_users = session_db.Table('roles_users',
-    session_db.Column('user_id', session_db.Integer(), session_db.ForeignKey('user.id')),
-    session_db.Column('role_id', session_db.Integer(), session_db.ForeignKey('role.id'))
-)
 
 # Link the relationship to the User model if not using the mixin's default
 # (The mixin usually handles this, but explicit definition ensures clarity in custom setups)
