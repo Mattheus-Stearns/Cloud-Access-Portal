@@ -65,6 +65,9 @@ security = Security(app, user_datastore)
 with app.app_context():
     session_db.create_all()
 
+    admin_role = user_datastore.find_or_create_role(name='admin', description='Site Administrator')
+    
+
 # Ensure responses aren't cached
 @app.after_request
 def after_request(response):
