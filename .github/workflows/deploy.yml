@@ -21,15 +21,16 @@ jobs:
             cd /home/server/webapp
             
             # Pull latest code
-            git config core.sshCommand "ssh -i ~/.ssh/id_ed25519_github -F /dev/null"
-            git pull origin main
-            
+            export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519_github -F /dev/null -o IdentitiesOnly=yes"
+            git fetch origin main
+            git reset --hard origin/main
+            git clean -fd
+                        
             # Install dependencies
             source .venv/bin/activate
             pip3 install -r dependencies.txt
             
             # SECURELY CREATE .ENV FILE
-            # Using 'cat' with a heredoc to write secrets from GitHub into the server's .env
             cat > .env << EOF
             SECRET_KEY=${{ secrets.SECRET_KEY }}
             DATABASE_URL=${{ secrets.DATABASE_URL }}
@@ -37,7 +38,6 @@ jobs:
             FLASK_ENV=production
             EOF
             
-            # Ensure permissions are strict (optional but recommended)
             chmod 600 .env
             
             # Restart the service
