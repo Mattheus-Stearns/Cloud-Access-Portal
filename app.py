@@ -80,7 +80,6 @@ def inject_user():
 
 # This is the Homepage
 @app.route("/")
-@auth_required()
 def index():
     return render_template("index.html")
 
