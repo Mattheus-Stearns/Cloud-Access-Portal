@@ -5,7 +5,7 @@
 {% endblock %}
 
 {% block main %}
-    <h1 class="mb-4">Welcome to My Portfolio, {{ user.name if user else 'Anonymous User' }}.</h1>
+    <h1 class="mb-4">Welcome to My Portfolio, {{ current_user.name if current_user.is_authenticated else 'Anonymous User' }}.</h1>
     <p class="lead">Explore my projects and learn more about me.</p>
     <a href="/college-projects" class="btn btn-primary mt-3">View College Projects</a>
     <a href="/academic-records" class="btn btn-secondary mt-3 ms-2">View Academic Records</a>
