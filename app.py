@@ -11,7 +11,6 @@ import re
 import psycopg
 import requests
 from email_validator import validate_email, EmailNotValidError
-import urllib.parse
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_security import (Security, SQLAlchemyUserDatastore, hash_password, 
                         auth_required, login_required, roles_required, 
@@ -93,8 +92,6 @@ def user_registered_sighandler(sender, user, **extra):
     # Assign it to the new user
     user_datastore.add_role_to_user(user, default_role)
     session_db.session.commit()
-
-    
 
     
 # Logout process
