@@ -86,14 +86,14 @@ def inject_user():
 def index():
     return render_template("index.html")
 
-@app.route("/college")
+@app.route("/college-projects")
 def college():
-    return render_template("college.html")
+    return render_template("college-projects.html")
 
-@app.route("/academy")
+@app.route("/academic-records")
 @auth_required('token', 'session')
 def academy():
-    return render_template("academy.html")
+    return render_template("academic-records.html")
 
 
 @user_registered.connect_via(app)
