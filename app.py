@@ -57,12 +57,8 @@ class Role(session_db.Model, fsqla.FsRoleMixin):
     pass
 
 class User(session_db.Model, fsqla.FsUserMixin):
-    pass
+    roles = session_db.relationship('Role', secondary='roles_users', backref='users')
 
-
-# Link the relationship to the User model if not using the mixin's default
-# (The mixin usually handles this, but explicit definition ensures clarity in custom setups)
-User.roles = session_db.relationship('Role', secondary=roles_users, backref=session_db.backref('users', lazy='dynamic'))
 
 user_datastore = SQLAlchemyUserDatastore(session_db, User, Role)
 security = Security(app, user_datastore)
