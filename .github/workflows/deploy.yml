@@ -19,10 +19,26 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             cd /home/server/webapp
+            
+            # Pull latest code
             git config core.sshCommand "ssh -i ~/.ssh/id_ed25519_github -F /dev/null"
             git pull origin main
+            
+            # Install dependencies
             source .venv/bin/activate
-            pip install -r requirements.txt
-            # Restart the service (now works without password prompt)
+            pip3 install -r dependencies.txt
+            
+            # SECURELY CREATE .ENV FILE
+            # Using 'cat' with a heredoc to write secrets from GitHub into the server's .env
+            cat > .env << EOF
+            SECRET_KEY=${{ secrets.SECRET_KEY }}
+            DATABASE_URL=${{ secrets.DATABASE_URL }}
+            SECURITY_PASSWORD_SALT=${{ secrets.SECURITY_PASSWORD_SALT }}
+            FLASK_ENV=production
+            EOF
+            
+            # Ensure permissions are strict (optional but recommended)
+            chmod 600 .env
+            
+            # Restart the service
             sudo systemctl restart webapp
-

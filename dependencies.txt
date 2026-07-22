@@ -5,8 +5,8 @@ flask-login
 python-dotenv 
 gunicorn
 flask-session
-Authlib
 requests
 email-validator
 psycopg[binary]
 werkzeug
+flask-security-too[fsqla,common]

@@ -6,30 +6,24 @@ from functools import wraps
 from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime, timezone, timedelta
-from authlib.integrations.flask_client import OAuth
 from dotenv import load_dotenv
 import re
 import psycopg
 import requests
 from email_validator import validate_email, EmailNotValidError
 import urllib.parse
-from werkzeug.middleware.proxy_fix import ProxyFix   
+from werkzeug.middleware.proxy_fix import ProxyFix
+from flask_security import (Security, SQLAlchemyUserDatastore, hash_password, 
+                        auth_required, login_required, roles_required, 
+                        current_user, login_user, logout_user, user_registered)   
+from flask_security.models import fsqla_v3 as fsqla
+from flask_security.utils import verify_and_update_password
+
 
 # Configure application
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-auth = OAuth(app)
 load_dotenv()
-
-auth.register(
-    name='google',
-    client_id=os.getenv("GOOGLE_CLIENT_ID"),
-    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
-    server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
-    client_kwargs={
-        'scope': 'openid email profile'
-    }
-)
 
 app.secret_key = os.getenv("SECRET_KEY")
 
@@ -38,13 +32,45 @@ session_db = SQLAlchemy()
 # Configure session to use sqlalchemy
 app.config["SESSION_PERMANENT"] = False
 app.config['SESSION_COOKIE_SECURE'] = True  # Keep True for HTTPS
-app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'  # CRITICAL: Must be 'Lax' for OAuth redirects
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config["SESSION_TYPE"] = "sqlalchemy"
-app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
 app.config["SESSION_SQLALCHEMY"] = session_db
+
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {"pool_pre_ping": True}
+
+app.config['SECURITY_PASSWORD_SALT'] = os.getenv("SECURITY_PASSWORD_SALT")
+app.config['SECURITY_REGISTERABLE'] = True
+app.config['SECURITY_LOGIN_USER_TEMPLATE'] = 'security/login_user.html'
+app.config['SECURITY_REGISTER_USER_TEMPLATE'] = 'security/register_user.html'
+
 session_db.init_app(app)
 Session(app)
+
+# Flask-Security setup
+
+# Set up the model mixins with the db instance
+fsqla.FsModels.set_db_info(session_db)
+
+class Role(session_db.Model, fsqla.FsRoleMixin):
+    pass
+
+class User(session_db.Model, fsqla.FsUserMixin):
+    pass
+
+# Create the many-to-many relationship table
+roles_users = session_db.Table('roles_users',
+    session_db.Column('user_id', session_db.Integer(), session_db.ForeignKey('user.id')),
+    session_db.Column('role_id', session_db.Integer(), session_db.ForeignKey('role.id'))
+)
+
+# Link the relationship to the User model if not using the mixin's default
+# (The mixin usually handles this, but explicit definition ensures clarity in custom setups)
+User.roles = session_db.relationship('Role', secondary=roles_users, backref=session_db.backref('users', lazy='dynamic'))
+
+user_datastore = SQLAlchemyUserDatastore(session_db, User, Role)
+security = Security(app, user_datastore)
 
 with app.app_context():
     session_db.create_all()
@@ -57,100 +83,31 @@ def after_request(response):
     response.headers["Pragma"] = "no-cache"
     return response
 
-# Decorate routes to require login.
-def login_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        if 'user' not in session:
-            return redirect("/login/callback")
-        return f(*args, **kwargs)
-    return decorated_function
-
-# Adds context (who is the user?) to each page
 @app.context_processor
 def inject_user():
-    return dict(user=session.get('user'))
+    return dict(user=current_user if current_user.is_authenticated else None)   
+
 
 # This is the Homepage
 @app.route("/")
-@login_required
+@auth_required()
 def index():
     return render_template("index.html")
 
 
-@app.route('/login', methods=['GET', 'POST'])
-def login():
-    if request.method == 'POST':
-        # If you have form logic, handle it here
-        # For Google OAuth, we usually just redirect on GET
-        pass
+@user_registered.connect_via(app)
+def user_registered_sighandler(sender, user, **extra):
+    # Ensure the 'user' role exists
+    default_role = user_datastore.find_or_create_role(name='user')
+    # Assign it to the new user
+    user_datastore.add_role_to_user(user, default_role)
+    session_db.session.commit()
+
     
-    # Construct the redirect URI for Google to send the user back to
-    redirect_uri = url_for('login_callback', _external=True, _scheme='https')
-    
-    # Trigger the Google OAuth redirect
-    return auth.google.authorize_redirect(redirect_uri)
 
-@app.route('/login/callback') # Ensure this matches your Google Console Redirect URI
-def login_callback():
-    
-    print(f"Session before token exchange: {dict(session)}")
-
-    try:
-        # 1. Exchange code for token (Authlib automatically parses ID token here)
-        token = auth.google.authorize_access_token()
-        
-        # 2. Extract user info from the automatically parsed 'userinfo' key
-        user_info = token.get('userinfo')
-        
-        if not user_info:
-            flash("Failed to retrieve user information.", "danger")
-            return redirect("/login")
-
-        post_email = user_info.get("email")
-        post_name = user_info.get("name")
-
-        # 3. PostgreSQL Integration (Missing in your snippet)
-        conn = psycopg.connect(os.getenv("DATABASE_URL"))
-        cur = conn.cursor()
-        
-        # Check if user exists
-        cur.execute("SELECT id FROM users WHERE email = %s", (post_email,))
-        user = cur.fetchone()
-        
-        user_id = None # Initialize variable
-
-        if not user:
-            # Create new user
-            cur.execute(
-                "INSERT INTO users (email, name, created_at) VALUES (%s, %s, NOW()) RETURNING id",
-                (post_email, post_name)
-            )
-            # FIX: Capture the returned ID here
-            new_user_record = cur.fetchone()
-            user_id = new_user_record[0] 
-            conn.commit()
-        else:
-            # FIX: Use the existing ID
-            user_id = user[0]
-        
-        cur.close()
-        conn.close()
-
-        # 4. Set Session
-        session['user'] = {
-            'email': post_email,
-            'name': post_name,
-            'id': user_id  # Now this is always valid
-        }
-
-    except Exception as e:
-        # Handle authorization errors gracefully
-        flash(f"Login failed: {str(e)}", "danger")
-        return redirect("/login")
     
 # Logout process
 @app.route('/logout')
 def logout():
-    session.pop('user', None)
+    logout_user()
     return redirect('/')
