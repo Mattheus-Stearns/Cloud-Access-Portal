@@ -30,6 +30,7 @@ class Config:
     SECURITY_LOGIN_WITHOUT_CONFIRMATION = False
     SECURITY_EMAIL_SUBJECT_REGISTER = "Confirm your account"
     SECURITY_EMAIL_SUBJECT_CONFIRM = "Please confirm your email"
+    SECURITY_CHANGE_EMAIL = True
 
     # Mail
     MAIL_SERVER = os.getenv("MAIL_SERVER")
