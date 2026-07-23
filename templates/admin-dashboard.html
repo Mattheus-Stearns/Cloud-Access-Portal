@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Admin Dashboard
+{% endblock %}
+
+{% block main %}
+    <h1 class="mb-4">Welcome to the Admin Dashboard</h1>
+    <p class="lead">Manage users and their roles.</p>
+
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Email</th>
+                <th>Roles</th>
+                <th>Status</th>
+                <th>Update</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr>
+                <form method="POST">
+                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                    <td>{{ u.email }}</td>
+                    <td>
+                        {% for role in all_roles %}
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="checkbox" name="roles"
+                                   value="{{ role.name }}" id="role-{{ u.id }}-{{ role.id }}"
+                                   {% if role in u.roles %}checked{% endif %}>
+                            <label class="form-check-label" for="role-{{ u.id }}-{{ role.id }}">
+                                {{ role.name }}
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </td>
+                    <td>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="active"
+                                   id="active-{{ u.id }}" {% if u.active %}checked{% endif %}>
+                            <label class="form-check-label" for="active-{{ u.id }}">Active</label>
+                        </div>
+                    </td>
+                    <td>
+                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                    </td>
+                </form>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="/" class="btn btn-primary mt-3">Back to Home</a>
+{% endblock %}

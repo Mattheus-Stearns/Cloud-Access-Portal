@@ -95,6 +95,37 @@ def college():
 def academy():
     return render_template("academic-records.html")
 
+@app.route("/admin-dashboard", methods=["GET", "POST"])
+@auth_required('token', 'session')
+@roles_required('admin')
+def admin_dashboard():
+    if request.method == "POST":
+        user_id = request.form.get("user_id")
+        target_user = User.query.get_or_404(user_id)
+
+        # Prevent an admin from removing their own admin role or disabling themselves
+        selected_roles = request.form.getlist("roles")
+        if target_user.id == current_user.id and "admin" not in selected_roles:
+            flash("You can't remove your own admin role.", "danger")
+            return redirect(url_for("admin_dashboard"))
+        if target_user.id == current_user.id and "active" not in request.form:
+            flash("You can't deactivate your own account.", "danger")
+            return redirect(url_for("admin_dashboard"))
+
+        # Update roles
+        all_roles = Role.query.all()
+        target_user.roles = [r for r in all_roles if r.name in selected_roles]
+
+        # Update active status
+        target_user.active = "active" in request.form
+
+        session_db.session.commit()
+        flash(f"Updated {target_user.email}.", "success")
+        return redirect(url_for("admin_dashboard"))
+
+    users = User.query.order_by(User.email).all()
+    all_roles = Role.query.all()
+    return render_template("admin-dashboard.html", users=users, all_roles=all_roles)
 
 @user_registered.connect_via(app)
 def user_registered_sighandler(sender, user, **extra):
