@@ -6,7 +6,6 @@ python-dotenv
 gunicorn
 flask-session
 requests
-email-validator
 psycopg[binary]
 werkzeug
 flask-security-too[fsqla,common]

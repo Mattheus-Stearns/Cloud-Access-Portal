@@ -1,28 +1,29 @@
 # Importing key Libraries
 
 import os
-from flask import Flask, flash, redirect, render_template, request, session, url_for, send_file
+from flask import Flask, flash, redirect, render_template, request, url_for, send_file, abort, session
 from functools import wraps
 from flask_mail import Mail
 from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime, timezone, timedelta
 from dotenv import load_dotenv
-import re
-import psycopg
-import requests
-from email_validator import validate_email, EmailNotValidError
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.utils import secure_filename
 from flask_security import (Security, SQLAlchemyUserDatastore, hash_password, 
                         auth_required, login_required, roles_required, 
                         current_user, login_user, logout_user, user_registered)   
 from flask_security.models import fsqla_v3 as fsqla
 from flask_security.utils import verify_and_update_password
 from flask_mail import Mail
+from config import Config
+from sqlalchemy import func
 
+RECORDS_DIR = "/home/server/webapp/private_files/records"
 
 # Configure application
 app = Flask(__name__)
+app.config.from_object(Config)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 load_dotenv()
 
@@ -30,36 +31,7 @@ app.secret_key = os.getenv("SECRET_KEY")
 
 session_db = SQLAlchemy()
 
-# Configure session to use sqlalchemy
-app.config["SESSION_PERMANENT"] = False
-app.config['SESSION_COOKIE_SECURE'] = True  # Keep True for HTTPS
-app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config["SESSION_TYPE"] = "sqlalchemy"
 app.config["SESSION_SQLALCHEMY"] = session_db
-
-app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {"pool_pre_ping": True}
-
-app.config['MAIL_SERVER'] = os.getenv("MAIL_SERVER")
-app.config['MAIL_PORT'] = int(os.getenv("MAIL_PORT", 587))
-app.config['MAIL_USE_TLS'] = os.getenv("MAIL_USE_TLS", "True") == "True"
-app.config['MAIL_USERNAME'] = os.getenv("MAIL_USERNAME")
-app.config['MAIL_PASSWORD'] = os.getenv("MAIL_PASSWORD")
-app.config['MAIL_DEFAULT_SENDER'] = os.getenv("MAIL_DEFAULT_SENDER")
-
-app.config['SECURITY_CONFIRMABLE'] = True
-app.config['SECURITY_SEND_REGISTER_EMAIL'] = True
-app.config['SECURITY_EMAIL_SENDER'] = os.getenv("MAIL_DEFAULT_SENDER")
-
-app.config['SECURITY_PASSWORD_SALT'] = os.getenv("SECURITY_PASSWORD_SALT")
-app.config['SECURITY_REGISTERABLE'] = True
-app.config['SECURITY_LOGIN_USER_TEMPLATE'] = 'security/login_user.html'
-app.config['SECURITY_REGISTER_USER_TEMPLATE'] = 'security/register_user.html'
-app.config['SECURITY_POST_REGISTER_VIEW'] = '/check-email'
-app.config['SECURITY_POST_CONFIRM_VIEW'] = '/login'
-app.config['SECURITY_CHANGE_EMAIL'] = True
-app.config['SECURITY_POST_CHANGE_EMAIL_VIEW'] = '/'
 
 session_db.init_app(app)
 mail = Mail(app)
@@ -76,6 +48,16 @@ class Role(session_db.Model, fsqla.FsRoleMixin):
 class User(session_db.Model, fsqla.FsUserMixin):
     roles = session_db.relationship('Role', secondary='roles_users', backref='users')
 
+class DownloadLog(session_db.Model):
+    id = session_db.Column(session_db.Integer, primary_key=True)
+    user_id = session_db.Column(session_db.Integer, session_db.ForeignKey('user.id'))
+    user_email_snapshot = session_db.Column(session_db.String(255))
+    filename = session_db.Column(session_db.String(255), nullable=False)
+    downloaded_at = session_db.Column(session_db.DateTime(timezone=True),
+                                       default=lambda: datetime.now(timezone.utc))
+    ip_address = session_db.Column(session_db.String(45))  # supports IPv6
+
+    user = session_db.relationship('User', backref='downloads')
 
 user_datastore = SQLAlchemyUserDatastore(session_db, User, Role)
 security = Security(app, user_datastore)
@@ -116,6 +98,30 @@ def college():
 @auth_required('token', 'session')
 def academy():
     return render_template("academic-records.html")
+
+@app.route("/academic-records/download/<path:filename>")
+@auth_required('token', 'session')
+def download_record(filename):
+    safe_name = secure_filename(filename)
+    file_path = os.path.join(RECORDS_DIR, safe_name)
+
+    # Prevent path traversal even after secure_filename
+    if not os.path.abspath(file_path).startswith(os.path.abspath(RECORDS_DIR)):
+        abort(403)
+
+    if not os.path.isfile(file_path):
+        abort(404)
+
+    log_entry = DownloadLog(
+        user_id=current_user.id,
+        user_email_snapshot=current_user.email,
+        filename=safe_name,
+        ip_address=request.remote_addr
+    )
+    session_db.session.add(log_entry)
+    session_db.session.commit()
+
+    return send_file(file_path, as_attachment=True, download_name=safe_name)
 
 @app.route("/admin-dashboard", methods=["GET", "POST"])
 @auth_required('token', 'session')
@@ -173,6 +179,26 @@ def user_registered_sighandler(sender, user, **extra):
     user_datastore.add_role_to_user(user, default_role)
     session_db.session.commit()
 
+@app.route("/admin-dashboard/downloads")
+@auth_required('token', 'session')
+@roles_required('admin')
+def download_logs():
+    # Per-file counts
+    file_counts = (
+        session_db.session.query(
+            DownloadLog.filename,
+            func.count(DownloadLog.id).label('count')
+        )
+        .group_by(DownloadLog.filename)
+        .order_by(func.count(DownloadLog.id).desc())
+        .all()
+    )
+
+    # Full log, most recent first
+    page = request.args.get('page', 1, type=int)
+    logs = DownloadLog.query.order_by(DownloadLog.downloaded_at.desc()).paginate(page=page, per_page=50)
+
+    return render_template("admin-downloads.html", file_counts=file_counts, logs=logs)
     
 # Logout process
 @app.route('/logout')

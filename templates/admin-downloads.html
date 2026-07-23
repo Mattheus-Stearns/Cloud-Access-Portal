@@ -1,0 +1,60 @@
+{% extends "layout.html" %}
+
+{% block title %}Download Logs{% endblock %}
+
+{% block main %}
+    <h1 class="mb-4">Download Summary</h1>
+
+    <table class="table table-striped mb-5">
+        <thead>
+            <tr>
+                <th>File</th>
+                <th>Times Downloaded</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for filename, count in file_counts %}
+            <tr>
+                <td>{{ filename }}</td>
+                <td>{{ count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2 class="mb-4">Full Log</h2>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>File</th>
+                <th>Downloaded At</th>
+                <th>IP Address</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs.items %}
+            <tr>
+                <td>{{ log.user_email_snapshot }}</td>
+                <td>{{ log.filename }}</td>
+                <td>{{ log.downloaded_at.strftime('%Y-%m-%d %H:%M') }} UTC</td>
+                <td>{{ log.ip_address }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if logs.pages > 1 %}
+    <nav>
+        <ul class="pagination">
+            {% for p in logs.iter_pages() %}
+                <li class="page-item {{ 'active' if p == logs.page }}">
+                    <a class="page-link" href="{{ url_for('download_logs', page=p) }}">{{ p }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+    {% endif %}
+
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary mt-3">Back to Dashboard</a>
+{% endblock %}
