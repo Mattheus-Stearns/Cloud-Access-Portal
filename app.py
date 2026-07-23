@@ -149,6 +149,22 @@ def admin_dashboard():
     all_roles = Role.query.all()
     return render_template("admin-dashboard.html", users=users, all_roles=all_roles)
 
+@app.route("/admin-dashboard/delete/<int:user_id>", methods=["POST"])
+@auth_required('token', 'session')
+@roles_required('admin')
+def delete_user(user_id):
+    target_user = User.query.get_or_404(user_id)
+
+    if target_user.id == current_user.id:
+        flash("You can't delete your own account.", "danger")
+        return redirect(url_for("admin_dashboard"))
+
+    email = target_user.email
+    user_datastore.delete_user(target_user)
+    session_db.session.commit()
+    flash(f"Deleted {email}.", "success")
+    return redirect(url_for("admin_dashboard"))
+
 @user_registered.connect_via(app)
 def user_registered_sighandler(sender, user, **extra):
     # Ensure the 'user' role exists

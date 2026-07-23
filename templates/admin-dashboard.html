@@ -45,6 +45,19 @@
                     <td>
                         <button type="submit" class="btn btn-sm btn-primary">Save</button>
                     </td>
+                    <td>
+                    <form action="{{ url_for('delete_user', user_id=u.id) }}" method="POST"
+                        onsubmit="return confirm('Delete {{ u.email }}? This cannot be undone.');"
+                        style="display:inline;">
+                        {% if csrf_token %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        {% endif %}
+                        <button type="submit" class="btn btn-sm btn-danger"
+                                {% if u.id == user.id %}disabled title="You can't delete your own account"{% endif %}>
+                            Delete
+                        </button>
+                    </form>
+                </td>
                 </form>
             </tr>
             {% endfor %}
