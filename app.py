@@ -102,10 +102,10 @@ def view_records():
     files = []
     for filename in os.listdir(RECORDS_DIR):
         # Optional: Filter by extension
-        if filename.endswith(('.pdf', '.doc', '.docx', '.txt')):
+        if filename.endswith(('.pdf', '.doc', '.docx', '.txt', '.jpg', '.png', '.jpeg', '.c', '.cpp', '.py', '.kt')):
             files.append({
                 'name': filename,
-                'display_name': filename.replace('_', ' ').replace('.pdf', ''),
+                'display_name': filename.replace('-', ' ').replace('.pdf', ''),
                 'size': os.path.getsize(os.path.join(RECORDS_DIR, filename))
             })
     
