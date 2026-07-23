@@ -3,6 +3,7 @@
 import os
 from flask import Flask, flash, redirect, render_template, request, session, url_for, send_file
 from functools import wraps
+from flask_mail import Mail
 from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime, timezone, timedelta
@@ -17,6 +18,7 @@ from flask_security import (Security, SQLAlchemyUserDatastore, hash_password,
                         current_user, login_user, logout_user, user_registered)   
 from flask_security.models import fsqla_v3 as fsqla
 from flask_security.utils import verify_and_update_password
+from flask_mail import Mail
 
 
 # Configure application
@@ -39,12 +41,28 @@ app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL")
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {"pool_pre_ping": True}
 
+app.config['MAIL_SERVER'] = os.getenv("MAIL_SERVER")
+app.config['MAIL_PORT'] = int(os.getenv("MAIL_PORT", 587))
+app.config['MAIL_USE_TLS'] = os.getenv("MAIL_USE_TLS", "True") == "True"
+app.config['MAIL_USERNAME'] = os.getenv("MAIL_USERNAME")
+app.config['MAIL_PASSWORD'] = os.getenv("MAIL_PASSWORD")
+app.config['MAIL_DEFAULT_SENDER'] = os.getenv("MAIL_DEFAULT_SENDER")
+
+app.config['SECURITY_CONFIRMABLE'] = True
+app.config['SECURITY_SEND_REGISTER_EMAIL'] = True
+app.config['SECURITY_EMAIL_SENDER'] = os.getenv("MAIL_DEFAULT_SENDER")
+
 app.config['SECURITY_PASSWORD_SALT'] = os.getenv("SECURITY_PASSWORD_SALT")
 app.config['SECURITY_REGISTERABLE'] = True
 app.config['SECURITY_LOGIN_USER_TEMPLATE'] = 'security/login_user.html'
 app.config['SECURITY_REGISTER_USER_TEMPLATE'] = 'security/register_user.html'
+app.config['SECURITY_POST_REGISTER_VIEW'] = '/check-email'
+app.config['SECURITY_POST_CONFIRM_VIEW'] = '/login'
+app.config['SECURITY_CHANGE_EMAIL'] = True
+app.config['SECURITY_POST_CHANGE_EMAIL_VIEW'] = '/'
 
 session_db.init_app(app)
+mail = Mail(app)
 Session(app)
 
 # Flask-Security setup
@@ -85,6 +103,10 @@ def inject_user():
 @app.route("/")
 def index():
     return render_template("index.html")
+
+@app.route("/check-email")
+def check_email():
+    return render_template("check-email.html")
 
 @app.route("/college-projects")
 def college():

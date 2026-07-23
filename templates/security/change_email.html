@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+
+{% block title %}Change Email{% endblock %}
+
+{% block main %}
+    <h1>Change Email Address</h1>
+
+    {% if change_email_form.errors %}
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            {% for field, errors in change_email_form.errors.items() %}
+                {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <form action="{{ url_for_security('change_email') }}" method="post">
+        {{ change_email_form.hidden_tag() }}
+
+        <div class="form-group">
+            {{ change_email_form.email.label }}
+            {{ change_email_form.email(class="form-control", placeholder="New email address") }}
+        </div>
+
+        <button type="submit" class="btn btn-primary">Send Confirmation Link</button>
+    </form>
+{% endblock %}

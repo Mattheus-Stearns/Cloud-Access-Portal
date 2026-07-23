@@ -36,6 +36,12 @@ jobs:
             DATABASE_URL=${{ secrets.DATABASE_URL }}
             SECURITY_PASSWORD_SALT=${{ secrets.SECURITY_PASSWORD_SALT }}
             FLASK_ENV=production
+            MAIL_SERVER=${{ secrets.MAIL_SERVER }}
+            MAIL_PORT=${{ secrets.MAIL_PORT }}
+            MAIL_USE_TLS=${{ secrets.MAIL_USE_TLS }}
+            MAIL_USERNAME=${{ secrets.MAIL_USERNAME }}
+            MAIL_PASSWORD=${{ secrets.MAIL_PASSWORD }}
+            MAIL_DEFAULT_SENDER=${{ secrets.MAIL_DEFAULT_SENDER }}
             EOF
             
             chmod 600 .env

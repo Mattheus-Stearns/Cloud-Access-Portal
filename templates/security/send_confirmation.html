@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+
+{% block title %}Resend Confirmation{% endblock %}
+
+{% block main %}
+    <h1>Resend Confirmation Email</h1>
+    <form action="{{ url_for_security('send_confirmation') }}" method="post">
+        {{ send_confirmation_form.hidden_tag() }}
+
+        {% if send_confirmation_form.errors %}
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                {% for field, errors in send_confirmation_form.errors.items() %}
+                    {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+            {{ send_confirmation_form.email.label }}
+            {{ send_confirmation_form.email(class="form-control", placeholder="Email") }}
+        </div>
+
+        <button type="submit" class="btn btn-primary">Resend</button>
+    </form>
+{% endblock %}

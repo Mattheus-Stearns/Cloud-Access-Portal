@@ -1,0 +1,18 @@
+{% extends "layout.html" %}
+
+{% block title %}Check Your Email{% endblock %}
+
+{% block main %}
+    <div class="text-center mt-5">
+        <h1>Check your inbox</h1>
+        <p class="lead">
+            We've sent a confirmation link to your email address.
+            Click it to activate your account before logging in.
+        </p>
+        <p class="text-muted">
+            Didn't get it? Check your spam folder, or
+            <a href="{{ url_for('security.send_confirmation') }}">resend the confirmation email</a>.
+        </p>
+        <a href="/" class="btn btn-primary mt-3">Back to Home</a>
+    </div>
+{% endblock %}
