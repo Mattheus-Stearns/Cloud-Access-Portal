@@ -15,50 +15,54 @@
                 <th>Roles</th>
                 <th>Status</th>
                 <th>Update</th>
+                <th>Delete</th>
             </tr>
         </thead>
         <tbody>
             {% for u in users %}
             <tr>
-                <form method="POST">
+                <form method="POST" id="edit-form-{{ u.id }}" action="{{ url_for('admin_dashboard') }}">
                     <input type="hidden" name="user_id" value="{{ u.id }}">
-                    <td>{{ u.email }}</td>
-                    <td>
-                        {% for role in all_roles %}
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="checkbox" name="roles"
-                                   value="{{ role.name }}" id="role-{{ u.id }}-{{ role.id }}"
-                                   {% if role in u.roles %}checked{% endif %}>
-                            <label class="form-check-label" for="role-{{ u.id }}-{{ role.id }}">
-                                {{ role.name }}
-                            </label>
-                        </div>
-                        {% endfor %}
-                    </td>
-                    <td>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="active"
-                                   id="active-{{ u.id }}" {% if u.active %}checked{% endif %}>
-                            <label class="form-check-label" for="active-{{ u.id }}">Active</label>
-                        </div>
-                    </td>
-                    <td>
-                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
-                    </td>
-                    <td>
-                        <form action="{{ url_for('delete_user', user_id=u.id) }}" method="POST"
-                            onsubmit="return confirm('Delete {{ u.email }}? This cannot be undone.');"
-                            style="display:inline;">
-                            {% if csrf_token %}
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            {% endif %}
-                            <button type="submit" class="btn btn-sm btn-danger"
-                                    {% if u.id == user.id %}disabled title="You can't delete your own account"{% endif %}>
-                                Delete
-                            </button>
-                        </form>
-                    </td>
                 </form>
+
+                <td>{{ u.email }}</td>
+                <td>
+                    {% for role in all_roles %}
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" name="roles"
+                            value="{{ role.name }}" id="role-{{ u.id }}-{{ role.id }}"
+                            form="edit-form-{{ u.id }}"
+                            {% if role in u.roles %}checked{% endif %}>
+                        <label class="form-check-label" for="role-{{ u.id }}-{{ role.id }}">
+                            {{ role.name }}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </td>
+                <td>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="active"
+                            id="active-{{ u.id }}" form="edit-form-{{ u.id }}"
+                            {% if u.active %}checked{% endif %}>
+                        <label class="form-check-label" for="active-{{ u.id }}">Active</label>
+                    </div>
+                </td>
+                <td>
+                    <button type="submit" class="btn btn-sm btn-primary" form="edit-form-{{ u.id }}">Save</button>
+                </td>
+                <td>
+                    <form action="{{ url_for('delete_user', user_id=u.id) }}" method="POST"
+                        onsubmit="return confirm('Delete {{ u.email }}? This cannot be undone.');"
+                        style="display:inline;">
+                        {% if csrf_token %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        {% endif %}
+                        <button type="submit" class="btn btn-sm btn-danger"
+                                {% if u.id == user.id %}disabled title="You can't delete your own account"{% endif %}>
+                            Delete
+                        </button>
+                    </form>
+                </td>
             </tr>
             {% endfor %}
         </tbody>
