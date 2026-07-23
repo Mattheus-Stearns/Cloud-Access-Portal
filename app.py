@@ -18,6 +18,7 @@ from flask_security.utils import verify_and_update_password
 from flask_mail import Mail
 from config import Config
 from sqlalchemy import func
+from pathlib import Path
 
 RECORDS_DIR = "/home/server/webapp/private_files/records"
 
@@ -96,22 +97,49 @@ def college():
 
 @app.route("/academic-records")
 @auth_required('token', 'session')
-def academy():
-    return render_template("academic-records.html")
+def view_records():
+    # Get list of allowed files from the directory
+    files = []
+    for filename in os.listdir(RECORDS_DIR):
+        # Optional: Filter by extension
+        if filename.endswith(('.pdf', '.doc', '.docx', '.txt')):
+            files.append({
+                'name': filename,
+                'display_name': filename.replace('_', ' ').replace('.pdf', ''),
+                'size': os.path.getsize(os.path.join(RECORDS_DIR, filename))
+            })
+    
+    # Pass the list to the template
+    return render_template("academic-records.html", records=files)
 
 @app.route("/academic-records/download/<path:filename>")
 @auth_required('token', 'session')
 def download_record(filename):
+    # Sanitize filename
     safe_name = secure_filename(filename)
-    file_path = os.path.join(RECORDS_DIR, safe_name)
-
-    # Prevent path traversal even after secure_filename
-    if not os.path.abspath(file_path).startswith(os.path.abspath(RECORDS_DIR)):
-        abort(403)
-
-    if not os.path.isfile(file_path):
-        abort(404)
-
+    
+    if not safe_name:
+        abort(400, "Invalid filename")
+    
+    # Convert to Path objects for safer handling
+    records_dir = Path(RECORDS_DIR).resolve()
+    requested_path = (records_dir / safe_name).resolve()
+    
+    # CRITICAL: Ensure resolved path is within RECORDS_DIR
+    # Add trailing separator to prevent prefix bypass
+    if not str(requested_path).startswith(str(records_dir) + os.sep) and str(requested_path) != str(records_dir):
+        abort(403, "Access denied: Path traversal detected")
+    
+    # Verify file exists and is a file (not directory)
+    if not requested_path.is_file():
+        abort(404, "File not found")
+    
+    # Optional: Whitelist allowed extensions
+    allowed_extensions = {'.pdf', '.txt', '.doc', '.docx'}
+    if requested_path.suffix.lower() not in allowed_extensions:
+        abort(400, "File type not allowed")
+    
+    # Log the download
     log_entry = DownloadLog(
         user_id=current_user.id,
         user_email_snapshot=current_user.email,
@@ -120,8 +148,13 @@ def download_record(filename):
     )
     session_db.session.add(log_entry)
     session_db.session.commit()
-
-    return send_file(file_path, as_attachment=True, download_name=safe_name)
+    
+    return send_file(
+        str(requested_path),
+        as_attachment=True,
+        download_name=safe_name,
+        mimetype='application/octet-stream'  # Force download
+    )
 
 @app.route("/admin-dashboard", methods=["GET", "POST"])
 @auth_required('token', 'session')
