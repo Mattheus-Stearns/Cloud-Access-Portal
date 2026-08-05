@@ -2,7 +2,7 @@
 
 A secure, production-grade web application built from scratch to manage user permissions and authorized file distribution from NextCloud. The platform features role-based access control, a comprehensive admin monitoring dashboard, and an automated deployment pipeline.
 
-## 🚀 Key Features
+## Key Features
 
 *   **Custom File Streaming:** Seamless integration with NextCloud APIs, delivering large-file downloads in **under 3 seconds**.
 *   **Role-Based Security:** Robust user authentication and session tracking powered by Flask-Security and Flask-Session.
@@ -10,14 +10,14 @@ A secure, production-grade web application built from scratch to manage user per
 *   **Production Infrastructure:** Deployed on a DigitalOcean VPS droplet using Nginx as a reverse proxy, Gunicorn as the WSGI server, and SSL/TLS encryption.
 *   **15-Second CI/CD:** Fully automated test and deployment pipeline via GitHub Actions.
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 *   **Backend:** Python, Flask, Flask-Security, Flask-Session
 *   **Database:** PostgreSQL, SQLAlchemy (ORMs and Aggregations)
 *   **Infrastructure:** DigitalOcean VPS, Nginx, Gunicorn, SSL/TLS (HTTPS)
 *   **DevOps:** GitHub Actions (CI/CD)
 
-## 🏗️ Architecture Overview
+## Architecture Overview
 
 ```text
 [ Client ] ---> [ HTTPS (SSL/TLS) ] ---> [ Nginx Reverse Proxy ]
@@ -26,7 +26,7 @@ A secure, production-grade web application built from scratch to manage user per
 [ PostgreSQL ] <--- [ SQLAlchemy ] <--- [ Gunicorn / Flask App ] ---> [ NextCloud API ]
 ```
 
-## ⚙️ Installation & Local Setup
+## Installation & Local Setup
 
 ### Prerequisites
 *   Python 3.10+
@@ -59,7 +59,7 @@ pip install -r requirements.txt
 flask run
 ```
 
-## 🤖 CI/CD Pipeline
+## CI/CD Pipeline
 
 The application uses **GitHub Actions** to handle production deployments seamlessly. On every push to the `main` branch, the workflow:
 1. Installs dependencies and runs the test suite.
